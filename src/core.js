@@ -87,3 +87,171 @@ export function tiles(wall) {
   const all = wall.groups.flatMap((g, gi) => g.cast.map(([id, name]) => ({ id, name, group: gi })));
   return wall.order.map((i) => all[i]);
 }
+
+// ---------- answers ----------
+
+/**
+ * Canonical forms for comparing film titles (as in Missing Vowels): capitals, accents and
+ * punctuation don't matter, "&" reads as "and", hyphens and slashes may be typed as nothing
+ * or as a space. On top of that, a leading "The" is optional and Roman numerals read as
+ * numbers ("Rocky II" = "rocky 2").
+ */
+const ROMAN = { ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 };
+export function answerForms(s) {
+  const base = stripAccents(s).toLowerCase().replace(/\s*[&+]\s*/g, " and ");
+  const tidy = (t) => t.replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim()
+    .replace(/^the /, "")
+    .split(" ").map((w) => ROMAN[w] ?? w).join(" ");
+  return [...new Set([tidy(base.replace(/[-\/]/g, "")), tidy(base.replace(/[-\/]/g, " "))])];
+}
+
+function levenshtein(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/** Typos allowed for a title of this length (spaces ignored): none for short titles. */
+const slack = (len) => (len < 5 ? 0 : len < 10 ? 1 : 2);
+const digits = (s) => s.replace(/\D/g, "");
+
+/** Whether a typed guess names this film (its title or any alternative title). */
+export function titleMatches(guess, film, { exact = false } = {}) {
+  const gs = answerForms(guess).filter(Boolean);
+  if (!gs.length) return false;
+  for (const t of [film.title, ...(film.alts ?? [])]) for (const a of answerForms(t)) for (const g of gs) {
+    if (a === g) return true;
+    if (exact) continue;
+    const [x, y] = [a.replace(/ /g, ""), g.replace(/ /g, "")];
+    if (digits(x) !== digits(y)) continue; // "Rocky 2" is never "Rocky 4"
+    if (levenshtein(x, y) <= slack(x.length)) return true;
+  }
+  return false;
+}
+
+/** Every known film whose top-billed cast includes all of these actor ids. */
+export function filmsWithCast(ids, films) {
+  return films.filter((f) => ids.every((id) => f.cast.includes(id)));
+}
+
+/** The film a guess names for a group, or null. Any film with all 4 actors counts. */
+export function matchFilm(guess, group, films) {
+  const ids = group.cast.map((a) => a[0]);
+  const options = filmsWithCast(ids, films);
+  if (!options.some((f) => f.tmdb === group.tmdb)) options.unshift({ tmdb: group.tmdb, title: "", alts: [] });
+  const exact = options.find((f) => titleMatches(guess, f, { exact: true }));
+  if (exact) return exact;
+  // A guess that is exactly another film's title isn't a typo ("Aliens" for "Alien").
+  if (films.some((f) => !options.includes(f) && titleMatches(guess, f, { exact: true }))) return null;
+  return options.find((f) => titleMatches(guess, f)) ?? null;
+}
+
+// ---------- the game ----------
+
+export const WALL_SECONDS = 150; // the countdown on the wall
+export const MAX_STRIKES = 3;
+export const FREE_ROWS = 2; // wrong guesses are free until this many rows are complete
+
+export function newGame() {
+  return { found: [], tried: [], misses: 0, strikes: 0, startedAt: null, wallMs: null, ended: null, films: [null, null, null, null], finished: false };
+}
+
+/**
+ * Check 4 selected tiles (positions on the wall, 0-15). Returns { game, result, group }
+ * where result is "correct", "one-away", "wrong" or "repeat" (the same wrong four again,
+ * which costs nothing). Doesn't change the game passed in.
+ */
+export function checkGroup(wall, game, positions, now = Date.now()) {
+  if (game.ended || positions.length !== 4) return { game, result: "ignored" };
+  const ts = tiles(wall);
+  const picked = positions.map((p) => ts[p]);
+  const counts = [0, 0, 0, 0];
+  for (const t of picked) counts[t.group]++;
+  const g = { ...game, found: game.found.slice(), tried: game.tried.slice() };
+  const full = counts.indexOf(4);
+  if (full > -1 && !g.found.includes(full)) {
+    g.found.push(full);
+    if (g.found.length === 3) {
+      g.found.push([0, 1, 2, 3].find((i) => !g.found.includes(i)));
+      endWall(g, "solved", now);
+    }
+    return { game: g, result: "correct", group: full };
+  }
+  const key = picked.map((t) => t.id).sort((a, b) => a - b).join(",");
+  if (g.tried.includes(key)) return { game, result: "repeat" };
+  g.tried.push(key);
+  if (g.found.length >= FREE_ROWS) {
+    g.strikes++;
+    if (g.strikes >= MAX_STRIKES) endWall(g, "strikes", now);
+  } else g.misses++;
+  return { game: g, result: counts.includes(3) ? "one-away" : "wrong" };
+}
+
+function endWall(g, how, now) {
+  g.ended = how;
+  g.wallMs = Math.min(WALL_SECONDS * 1000, now - (g.startedAt ?? now));
+}
+
+/** Milliseconds left on the wall's countdown. */
+export function timeLeft(game, now = Date.now()) {
+  if (game.wallMs != null) return Math.max(0, WALL_SECONDS * 1000 - game.wallMs);
+  if (game.startedAt == null) return WALL_SECONDS * 1000;
+  return Math.max(0, WALL_SECONDS * 1000 - (now - game.startedAt));
+}
+
+/** Freeze the wall if the countdown has run out. Returns the (possibly new) game. */
+export function checkTime(game, now = Date.now()) {
+  if (game.ended || game.startedAt == null || timeLeft(game, now) > 0) return game;
+  const g = { ...game };
+  endWall(g, "time", now);
+  return g;
+}
+
+/** Groups in the order they're shown after the wall: found first, then revealed. */
+export function groupOrder(game) {
+  return [...game.found, ...[0, 1, 2, 3].filter((i) => !game.found.includes(i))];
+}
+
+/** Record a film guess for a group. Returns { game, film } (film = the match, or null). */
+export function nameFilm(wall, game, group, guess, films) {
+  if (!game.ended || game.films[group]) return { game, film: null };
+  const film = guess.trim() ? matchFilm(guess, wall.groups[group], films) : null;
+  const g = { ...game, films: game.films.slice() };
+  g.films[group] = { guess: guess.trim(), correct: !!film, tmdb: film?.tmdb ?? null };
+  if (g.films.every(Boolean)) g.finished = true;
+  return { game: g, film };
+}
+
+export function score(game) {
+  const groups = game.found.length;
+  const films = game.films.filter((f) => f?.correct).length;
+  const bonus = groups === 4 && films === 4 ? 2 : 0;
+  return { groups, films, bonus, total: groups + films + bonus };
+}
+
+/** 83_400 ms -> "01:23.4" */
+export function formatTime(ms) {
+  const tenths = Math.floor(ms / 100);
+  const m = Math.floor(tenths / 600);
+  const s = Math.floor((tenths % 600) / 10);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${tenths % 10}`;
+}
+
+/** Each group's colour, in the order groups are found, and its share-text square. */
+export const ROW_EMOJI = ["🟨", "🟧", "🟩", "🟪"];
+
+export function shareText(game, label, url = "") {
+  const { total } = score(game);
+  const rows = groupOrder(game).map((gi, i) => {
+    const found = game.found.includes(gi);
+    const sq = (found ? ROW_EMOJI[i] : "⬛").repeat(4);
+    return `${sq} ${game.films[gi]?.correct ? "🎬" : "❌"}`;
+  });
+  const marks = "❎".repeat(game.misses) + (game.misses && game.strikes ? " " : "") + "✖".repeat(game.strikes);
+  const clock = `${game.ended === "time" ? "⌛" : "⏱"} ${formatTime(game.wallMs ?? 0)}`;
+  return [`Cast Wall ${label}  ${total}/10`, ...rows, [marks, clock].filter(Boolean).join(" "), url].filter(Boolean).join("\n");
+}
