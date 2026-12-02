@@ -27,6 +27,8 @@ export function eligibleFilms(casts, { minPopularity = MIN_POPULARITY, exclude =
   const ex = new Set(exclude);
   return casts.filter((f) => {
     if (ex.has(f.tmdb) || f.retired) return false;
+    // A foreign-language cartoon's cast is its original voice cast, which few players know.
+    if (f.animated && f.lang && f.lang !== "en") return false;
     const top = f.cast.slice(0, TOP);
     if (top.length < TOP || new Set(top.map((a) => a[0])).size < TOP) return false;
     return top.every((a) => (a[2] ?? 0) >= minPopularity);
@@ -159,7 +161,10 @@ export function extendWalls(walls, casts, count, { firstEditable = 1, exclude = 
   const out = walls.slice();
   const strip = ({ herrings, ...w }) => w;
   for (let i = 0; i < out.length; i++) {
-    if (isSkipped(out[i]) && out[i].n >= firstEditable) out[i] = strip(dealWall(pool, index, out[i].n, usage(out)));
+    if (out[i].n < firstEditable) continue;
+    // Rebuild upcoming walls marked skip, or that use a film no longer allowed.
+    const usable = out[i].groups.every((g) => pool.some((f) => f.tmdb === g.tmdb));
+    if (isSkipped(out[i]) || !usable) out[i] = strip(dealWall(pool, index, out[i].n, usage(out)));
   }
   while (out.length < count) {
     const n = out.length + 1;

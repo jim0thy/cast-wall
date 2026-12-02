@@ -39,8 +39,10 @@ test("films with an obscure or repeated top-4 actor aren't used", () => {
   dup.cast[1] = dup.cast[0];
   const short = film(3);
   short.cast = short.cast.slice(0, 3);
-  const pool = eligibleFilms([low, dup, short, film(4), film(5)], { exclude: [5] });
-  assert.deepEqual(pool.map((f) => f.tmdb), [4]);
+  const anime = film(6, { animated: true, lang: "ja" });
+  const cartoon = film(7, { animated: true, lang: "en" });
+  const pool = eligibleFilms([low, dup, short, film(4), film(5), anime, cartoon], { exclude: [5] });
+  assert.deepEqual(pool.map((f) => f.tmdb), [4, 7]);
 });
 
 test("a wall with a second right answer is rejected", () => {
@@ -112,6 +114,17 @@ test("only upcoming skipped walls are rebuilt", () => {
   assert.ok(!rebuilt[7].skip);
   assert.notDeepEqual(rebuilt[7].groups, walls[7].groups);
   assert.deepEqual(rebuilt.filter((_, i) => i !== 2 && i !== 7), walls.filter((_, i) => i !== 2 && i !== 7));
+});
+
+test("upcoming walls using a film that's no longer allowed are rebuilt", () => {
+  const casts = sample();
+  const walls = extendWalls([], casts, 10);
+  const played = walls[1].groups[0].tmdb;
+  const upcoming = walls[6].groups[0].tmdb;
+  const rebuilt = extendWalls(walls, casts, 10, { firstEditable: 5, exclude: [played, upcoming] });
+  assert.deepEqual(rebuilt[1], walls[1]); // already played: left alone
+  assert.ok(rebuilt[6].groups.every((g) => g.tmdb !== upcoming));
+  assert.deepEqual(rebuilt[5], walls[5]);
 });
 
 test("the preview and the saved list read back", async () => {

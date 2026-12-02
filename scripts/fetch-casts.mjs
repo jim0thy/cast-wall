@@ -89,6 +89,7 @@ async function castFor(film) {
   if (film.collection) entry.collection = film.collection;
   if (film.poster) entry.poster = film.poster;
   if (data.genres?.some((g) => g.id === ANIMATION)) entry.animated = true;
+  entry.lang = data.original_language;
   entry.cast = cast.map((c) => [c.id, c.name, round(c.popularity ?? 0), c.profile_path ?? null]);
   return entry;
 }
@@ -98,6 +99,7 @@ export function serialise(casts) {
 // One entry per film in the Missing Vowels film list. Append-only.
 //   cast: [TMDB person id, name, TMDB popularity, headshot path] in billing order
 //   animated: the cast are voice actors
+//   lang:     the film's original language (foreign-language animated films aren't used)
 export const CASTS = [
 ${casts.map((c) => "  " + JSON.stringify(c)).join(",\n")}
 ];
@@ -111,7 +113,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   }
   const films = (await loadFilms(opt("films"))).filter((f) => f.tmdb && !f.retired);
   const have = new Map(CASTS.map((c) => [c.tmdb, c]));
-  const todo = films.filter((f) => refreshAll || refresh.has(f.tmdb) || !have.has(f.tmdb));
+  // Films saved before "lang" was stored are fetched again once.
+  const todo = films.filter((f) => refreshAll || refresh.has(f.tmdb) || !have.get(f.tmdb)?.lang);
   console.log(`${films.length} films in the list, ${todo.length} to fetch.`);
   let failed = 0;
   const fetched = await mapLimit(todo, 8, (f) => castFor(f).catch((e) => { failed++; console.warn(`Skipped ${f.title}: ${e.message}`); return null; }));
