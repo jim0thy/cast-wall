@@ -119,7 +119,6 @@ function renderWall() {
     }
   }
   for (const s of el.querySelectorAll(".tile > span, .row-solved > span > span")) fit(s);
-  $("check-btn").disabled = selected.length !== 4;
   renderStatus();
   $("wall-actions").hidden = !!game.ended;
   $("to-names-btn").hidden = !game.ended;
@@ -151,19 +150,25 @@ function toast(text, cls = "") {
   t.className = `toast ${cls}`;
 }
 
+// Selecting a fourth name checks the group straight away (after a beat, so you see it).
+let checking = false;
 function toggle(pos) {
-  if (game.ended) return;
+  if (game.ended || checking) return;
   const i = selected.indexOf(pos);
   if (i > -1) selected.splice(i, 1);
   else if (selected.length < 4) selected.push(pos);
   toast("");
   renderWall();
+  if (selected.length === 4) {
+    checking = true;
+    setTimeout(() => { checking = false; check(); }, 220);
+  }
 }
 
 function check() {
   const { game: g, result } = checkGroup(wall, game, selected);
   if (result === "ignored") return;
-  if (result === "repeat") { toast("You've already tried those four.", "bad"); return; }
+  if (result === "repeat") { selected = []; toast("You've already tried those four.", "bad"); renderWall(); return; }
   set(g);
   if (result === "correct") {
     selected = [];
@@ -174,7 +179,7 @@ function check() {
     wall_.classList.remove("shake"); void wall_.offsetWidth; wall_.classList.add("shake");
     const free = game.found.length < FREE_ROWS;
     toast(result === "one-away" ? "One away…" : free ? "Not a cast. (Free guess)" : "Not a cast.", "bad");
-    if (game.ended) selected = [];
+    selected = [];
   }
   if (game.ended) endWall();
   renderWall();
@@ -202,7 +207,6 @@ function startWall() {
 }
 
 $("start-btn").addEventListener("click", startWall);
-$("check-btn").addEventListener("click", check);
 $("clear-btn").addEventListener("click", () => { selected = []; toast(""); renderWall(); });
 $("shuffle-btn").addEventListener("click", () => {
   layout = shuffled(layout, Math.random);

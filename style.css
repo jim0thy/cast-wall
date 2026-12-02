@@ -175,7 +175,7 @@ body[data-screen="intro"] .top { display: none; }
 .toast { min-height: 1.5em; margin: 12px 2px 0; text-align: center; color: var(--muted); font-weight: 600; }
 .toast.bad { color: var(--bad); }
 .toast.good { color: var(--good); }
-.wall-actions { display: grid; grid-template-columns: auto auto 1fr; gap: 10px; margin-top: 8px; }
+.wall-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
 #to-names-btn { margin-top: 8px; }
 
 /* ---------- naming ---------- */
