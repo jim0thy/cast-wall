@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency: update-walls
 
@@ -30,9 +31,13 @@ jobs:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
       - name: Build walls
         run: node scripts/build-walls.mjs
+      - name: Stamp a new release version
+        run: node scripts/stamp.mjs
       - name: Test
         run: npm test
-      - name: Commit
+      - name: Commit and republish
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet && [ -z "$(git status --porcelain)" ]; then
             echo "Nothing new this week."
@@ -43,3 +48,5 @@ jobs:
           git add -A
           git commit -m "Fetch new casts and build upcoming walls"
           git push
+          # Pushes made by this workflow don't trigger a Pages build on their own.
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages isn't switched on yet."

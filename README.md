@@ -4,12 +4,28 @@ Every day you get a wall of 16 actors: the top 4 billed cast of 4 films. Sort th
 
 It uses the same films as [Missing Movie Vowels](https://github.com/jim0thy/movie-missing-vowels), with casts from [TMDB](https://www.themoviedb.org/).
 
-**Status:** the data pipeline is here (casts and pre-built walls). The game screens come next.
+## How to play
+
+- **The wall.** 16 names in a 4×4 grid. Tap four names and they're checked as soon as the fourth is picked. You have 2:30. Wrong guesses are free until two rows are done; after that you get three strikes. When three casts are found, the last one solves itself.
+- **The films.** Then name each film, one guess each. Spaces, capitals, punctuation, a leading "The" and small typos don't matter, and Roman numerals match numbers (*Rocky II* = `rocky 2`). If the same four actors also top the billing of another film, that counts too.
+- **Scoring.** 1 point per cast found, 1 per film named, and 2 bonus points if you get all 8, for 10 in total.
+- **Sharing.** The share text shows each row in the order found (⬛ for revealed), 🎬 or ❌ for each film, ❎ for free misses, ✖ for strikes and the time on the wall.
+- **Same wall for everyone**, new at 9pm local time. Progress is saved in `localStorage`, so a refresh resumes where you left off (the clock keeps running).
+- **Before launch** (and if the walls ever run out), the game plays a practice wall from `src/previews.js`, built only from films no daily wall uses.
+
+## Run locally
+
+```sh
+npm start          # serves on http://localhost:3000
+npm test
+```
+
+After changing any site file, run `npm run stamp` so browsers don't mix old and new files (`npm test` fails if you forget).
 
 ## How the walls are made
 
 - `scripts/fetch-casts.mjs` reads the Missing Vowels film list and stores each film's top 10 billed cast in `src/casts.js` (TMDB person id, name, popularity, headshot). Only new films are fetched.
-- `scripts/build-walls.mjs` keeps `src/walls.js` 4 weeks ahead and writes [WALLS.md](WALLS.md), a readable list of upcoming walls.
+- `scripts/build-walls.mjs` keeps `src/walls.js` 4 weeks ahead and writes [WALLS.md](WALLS.md), a readable list of upcoming walls. It also writes `src/previews.js` and `src/answers.js`, a slim copy of the cast list that the browser uses to check answers and show headshots.
 - The rules each wall must pass are at the top of `src/generate.js`. The most important one: no other set of 4 names on the wall may sit inside the top 6 cast of any known film, so there's exactly one right answer.
 - Walls also aim for about 3 red herrings: actors in different groups who share another film, a first name or a surname.
 
