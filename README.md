@@ -7,7 +7,7 @@ It uses the same films as [Missing Movie Vowels](https://github.com/jim0thy/movi
 ## How to play
 
 - **The wall.** 16 names in a 4×4 grid. Tap four names and they're checked as soon as the fourth is picked. You have 2:30. Wrong guesses are free until two rows are done; after that you get three strikes. When three casts are found, the last one solves itself.
-- **The films.** Then name each film, one guess each. Spaces, capitals, punctuation, a leading "The" and small typos don't matter, and Roman numerals match numbers (*Rocky II* = `rocky 2`). If the same four actors also top the billing of another film, that counts too.
+- **The films.** Then name each film, one guess each. As you type, the box suggests titles from every film in the game (so the suggestions don't give the answer away); tap one to fill it in, then press Guess. Spaces, capitals, punctuation, a leading "The" and small typos don't matter, and Roman numerals match numbers (*Rocky II* = `rocky 2`). If the same four actors also top the billing of another film, that counts too.
 - **Scoring.** 1 point per cast found, 1 per film named, and 2 bonus points if you get all 8, for 10 in total.
 - **Sharing.** The share text shows each row in the order found (⬛ for revealed), 🎬 or ❌ for each film, ❎ for free misses, ✖ for strikes and the time on the wall.
 - **Same wall for everyone**, new at 9pm local time. Progress is saved in `localStorage`, so a refresh resumes where you left off (the clock keeps running).

@@ -255,3 +255,35 @@ export function shareText(game, label, url = "") {
   const clock = `${game.ended === "time" ? "⌛" : "⏱"} ${formatTime(game.wallMs ?? 0)}`;
   return [`Cast Wall ${label}  ${total}/10`, ...rows, [marks, clock].filter(Boolean).join(" "), url].filter(Boolean).join("\n");
 }
+
+// ---------- autocomplete ----------
+
+const plain = (s) => stripAccents(s).toLowerCase().replace(/\s*[&+]\s*/g, " and ").replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+
+/**
+ * Titles to suggest while typing a film name, from every film in the list (so the list
+ * itself gives nothing away). Best first: titles that start with what's typed (with or
+ * without "The"), then a word that starts with it, then anywhere in the title.
+ * Returns [{ tmdb, title, year }], where title is the name that matched (an alternative
+ * title if that's what was typed).
+ */
+export function suggestFilms(query, films, limit = 6) {
+  const q = plain(query);
+  if (q.length < 2) return [];
+  const best = new Map();
+  for (const f of films) {
+    for (const name of [f.title, ...(f.alts ?? [])]) {
+      const p = plain(name);
+      const rank = p.startsWith(q) || p.replace(/^the /, "").startsWith(q) ? 0
+        : p.split(" ").some((w) => w.startsWith(q)) ? 1
+        : q.length >= 3 && p.includes(q) ? 2 : -1;
+      if (rank < 0) continue;
+      const cur = best.get(f.tmdb);
+      if (!cur || rank < cur.rank) best.set(f.tmdb, { rank, tmdb: f.tmdb, title: name, year: f.year });
+    }
+  }
+  return [...best.values()]
+    .sort((a, b) => a.rank - b.rank || a.title.length - b.title.length || a.title.localeCompare(b.title))
+    .slice(0, limit)
+    .map(({ rank, ...s }) => s);
+}
