@@ -202,6 +202,24 @@ body[data-screen="intro"] .top { display: none; }
   box-shadow: inset 0 0 0 1.5px var(--rule);
 }
 .name-card input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--paper); }
+.name-card .field { position: relative; min-width: 0; }
+.name-card .field input { width: 100%; }
+.suggest {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: -120px; /* run under the buttons, so long titles fit on a phone */
+  top: calc(100% + 4px);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #26272f;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--rule), 0 14px 30px -8px rgb(0 0 0 / 0.7);
+}
+.suggest li { padding: 9px 10px; border-radius: 7px; cursor: pointer; line-height: 1.25; }
+.suggest li:hover, .suggest li[aria-selected="true"] { background: #363844; }
+.suggest .y { color: var(--muted); font-size: 0.88rem; margin-left: 4px; }
 .name-card .btn { padding: 10px 14px; font-size: 0.95rem; }
 .name-card .answer { display: grid; grid-template-columns: 1fr 44px; gap: 12px; align-items: center; }
 .name-card .answer p { margin: 0; }

@@ -7,7 +7,7 @@ const { FILMS, PROFILES } = await import(`./answers.js${v}`);
 const core = await import(`./core.js${v}`);
 const {
   puzzleDateKey, dayNumber, dateOfPuzzle, LAUNCH, tiles, newGame, checkGroup, checkTime, timeLeft,
-  groupOrder, nameFilm, score, formatTime, shareText, msUntilNextPuzzle, shuffled,
+  groupOrder, nameFilm, score, formatTime, shareText, msUntilNextPuzzle, shuffled, suggestFilms,
   FREE_ROWS, MAX_STRIKES,
 } = core;
 
@@ -253,10 +253,18 @@ function renderNames() {
     if (!answer) {
       const form = document.createElement("form");
       form.autocomplete = "off";
-      form.innerHTML = `<input type="text" placeholder="Which film?" aria-label="Film title" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" />
+      const listId = `suggest-${gi}`;
+      form.innerHTML = `<div class="field"><input type="text" placeholder="Which film?" aria-label="Film title" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${listId}" />
+          <ul class="suggest" id="${listId}" role="listbox" hidden></ul></div>
         <button type="submit" class="btn primary">Guess</button><button type="button" class="btn quiet">Pass</button>`;
       const input = form.querySelector("input");
-      form.addEventListener("submit", (e) => { e.preventDefault(); if (input.value.trim()) answerFilm(gi, input.value); });
+      const pick = autocomplete(input, form.querySelector(".suggest"));
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (pick()) return; // Enter on a highlighted suggestion fills it in first
+        if (input.value.trim()) answerFilm(gi, input.value);
+      });
       form.querySelector(".btn.quiet").addEventListener("click", () => answerFilm(gi, ""));
       li.append(form);
     } else {
@@ -277,6 +285,57 @@ function renderNames() {
     list.append(li);
   }
   $("to-results-btn").hidden = !game.finished;
+}
+
+/**
+ * Suggest titles from every film in the list as the player types. Tapping one (or
+ * highlighting it with the arrow keys and pressing Enter) fills the box; Guess submits.
+ * Returns a function that fills in the highlighted suggestion, if there is one.
+ */
+function autocomplete(input, list) {
+  let items = [];
+  let active = -1;
+  const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); active = -1; };
+  const fill = (s) => { input.value = s.title; close(); input.focus({ preventScroll: true }); };
+  const draw = () => {
+    list.replaceChildren(...items.map((s, i) => {
+      const li = document.createElement("li");
+      li.id = `${list.id}-${i}`;
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", i === active);
+      li.innerHTML = `<span class="t"></span> <span class="y">${s.year}</span>`;
+      li.querySelector(".t").textContent = s.title;
+      // pointerdown, so the box keeps focus (and the phone keyboard stays up).
+      li.addEventListener("pointerdown", (e) => { e.preventDefault(); fill(s); });
+      return li;
+    }));
+    list.hidden = !items.length;
+    input.setAttribute("aria-expanded", String(!!items.length));
+    if (active > -1) input.setAttribute("aria-activedescendant", `${list.id}-${active}`);
+    else input.removeAttribute("aria-activedescendant");
+  };
+  input.addEventListener("input", () => {
+    items = suggestFilms(input.value, FILMS);
+    // Already typed in full: nothing left to suggest.
+    if (items.length === 1 && items[0].title.toLowerCase() === input.value.trim().toLowerCase()) items = [];
+    active = -1;
+    draw();
+  });
+  input.addEventListener("keydown", (e) => {
+    if (list.hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const n = items.length;
+      active = e.key === "ArrowDown" ? (active + 1) % n : active <= 0 ? n - 1 : active - 1;
+      draw();
+    } else if (e.key === "Escape") close();
+  });
+  input.addEventListener("blur", () => setTimeout(close, 100));
+  return () => {
+    if (list.hidden || active < 0) return false;
+    fill(items[active]);
+    return true;
+  };
 }
 
 function answerFilm(gi, text) {

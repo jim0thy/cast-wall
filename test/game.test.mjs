@@ -142,3 +142,20 @@ test("the release version is up to date (run `npm run stamp`)", async () => {
   assert.equal(cur.html, v);
   assert.equal(cur.js, v);
 });
+
+test("autocomplete suggests film titles, best matches first", async () => {
+  const { suggestFilms } = await import("../src/core.js");
+  const list = [
+    { tmdb: 1, title: "The Dark Knight", year: 2008 },
+    { tmdb: 2, title: "The Dark Knight Rises", year: 2012 },
+    { tmdb: 3, title: "Dark Waters", year: 2019 },
+    { tmdb: 4, title: "Harry Potter and the Sorcerer's Stone", alts: ["Harry Potter and the Philosopher's Stone"], year: 2001 },
+    { tmdb: 5, title: "Fast & Furious", year: 2009 },
+  ];
+  assert.deepEqual(suggestFilms("d", list), []);
+  assert.deepEqual(suggestFilms("dark", list).map((s) => s.tmdb), [3, 1, 2]);
+  assert.deepEqual(suggestFilms("knight", list).map((s) => s.tmdb), [1, 2]);
+  assert.equal(suggestFilms("philosopher", list)[0].title, "Harry Potter and the Philosopher's Stone");
+  assert.deepEqual(suggestFilms("fast and", list).map((s) => s.tmdb), [5]);
+  assert.equal(suggestFilms("ar", FILMS).length, 6);
+});
