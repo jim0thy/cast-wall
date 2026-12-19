@@ -34,7 +34,7 @@ if (isPreview) {
   note.hidden = false;
 }
 // Christmas Day: a wall of Christmas films, decorations, and 🎄 in the label and share text.
-// (?festive previews the decorations on any day.)
+// (Decorations run from Christmas Eve to Boxing Day; ?festive previews them on any day.)
 const festive = await import(`./festive.js${v}`);
 {
   if (!isPreview && wall.theme === "christmas") {
@@ -43,7 +43,7 @@ const festive = await import(`./festive.js${v}`);
     intro.querySelector(".intro-title").textContent = "Sixteen actors. Four Christmas films.";
     intro.querySelector(".intro-title").before(festive.badge("🎄 Christmas Day special"));
   }
-  if (festive.isChristmas(today) || festive.previewing()) {
+  if (festive.isFestive() || festive.previewing()) {
     festive.decorate({ caps: ["#wall", ".result-screen", ".btn.primary"], hat: ".wordmark .word" });
   }
 }
