@@ -1,49 +1,48 @@
 <!doctype html>
-<html lang="en" data-v="d55383e4cc">
+<html lang="en" data-v="8ff53ba50e">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Cast Wall: a daily film-cast puzzle</title>
   <meta name="description" content="Sixteen actors, four films. Sort the wall into its four casts, then name the films. A new wall every day." />
-  <meta name="theme-color" content="#16171c" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%2316171c'/><rect x='9' y='9' width='21' height='21' rx='3' fill='%23f2c14e'/><rect x='34' y='9' width='21' height='21' rx='3' fill='%23f08a4b'/><rect x='9' y='34' width='21' height='21' rx='3' fill='%237cc47f'/><rect x='34' y='34' width='21' height='21' rx='3' fill='%23f4efe4'/></svg>" />
+  <meta name="theme-color" content="#2a2140" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%232a2140'/><rect x='9' y='9' width='21' height='21' rx='3' fill='%23f5c451'/><rect x='34' y='9' width='21' height='21' rx='3' fill='%23f5c451'/><rect x='9' y='34' width='21' height='21' rx='3' fill='%23eef1f5'/><rect x='34' y='34' width='21' height='21' rx='3' fill='%23eef1f5'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Schibsted+Grotesk:wght@400..700&display=swap" />
-  <link rel="stylesheet" href="style.css?v=d55383e4cc" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Schibsted+Grotesk:wght@400..700&display=swap" />
+  <link rel="stylesheet" href="auditorium.css?v=" />
+  <link rel="stylesheet" href="style.css?v=8ff53ba50e" />
 </head>
 <body>
   <div class="app">
     <header class="top">
-      <span class="logo">CAST WALL</span>
+      <h1 class="logo">CAST WALL</h1>
       <span id="puzzle-label" class="puzzle-label"></span>
     </header>
 
     <main>
       <!-- Intro -->
       <section id="screen-intro" class="screen-view intro" hidden>
-        <h1 class="wordmark" aria-label="Cast Wall">
-          <span class="wm-tile a">CAST</span><span class="wm-tile b">WALL</span>
-        </h1>
+        <p id="preview-note" class="notice" hidden></p>
+        <h1 class="wordmark" aria-label="Cast Wall"><span aria-hidden="true"><span class="word">CAST</span><span class="word">WALL</span></span></h1>
         <h2 class="intro-title">Sixteen actors. Four films.</h2>
         <ol class="rules">
           <li>Each film's <strong>top four billed</strong> actors are on the wall. Sort them into their four casts.</li>
           <li>You have <strong>2&#8239;minutes 30</strong>. Wrong guesses are free until two rows are done, then you get <strong>three strikes</strong>.</li>
           <li>Then <strong>name each film</strong>. 1 point per cast, 1 per film, and 2 bonus points for a perfect wall.</li>
         </ol>
-        <p id="preview-note" class="preview-note" hidden></p>
         <button id="start-btn" class="btn primary">Start the clock</button>
-        <p class="new-daily">A new wall every evening at 9pm.</p>
+        <p class="small-print">A new wall every evening at 9pm.</p>
       </section>
 
       <!-- Wall -->
       <section id="screen-wall" class="screen-view wall-view" hidden>
-        <div class="wall-status">
-          <span id="clock" class="clock" role="timer" aria-label="Time left">02:30</span>
+        <div class="play-status">
+          <span id="clock" class="total clock" role="timer" aria-label="Time left">02:30</span>
           <span id="strikes" class="strikes" aria-live="polite"></span>
         </div>
         <div id="wall" class="wall" role="group" aria-label="The wall"></div>
-        <p id="toast" class="toast" aria-live="assertive"></p>
+        <p id="toast" class="feedback" aria-live="assertive"></p>
         <div id="wall-actions" class="wall-actions">
           <button id="shuffle-btn" class="btn quiet">Shuffle</button>
           <button id="clear-btn" class="btn quiet">Clear</button>
@@ -53,15 +52,15 @@
 
       <!-- Name the films -->
       <section id="screen-names" class="screen-view names" hidden>
-        <h2 class="section-title">Name the films</h2>
-        <p class="section-note">One guess each. Suggestions come from every film in the game, so they won't give the answer away. If the same four also lead another film, that counts too.</p>
+        <h2 class="list-title">Name the films</h2>
+        <p class="list-note">One guess each. Suggestions come from every film in the game, so they won't give the answer away. If the same four also lead another film, that counts too.</p>
         <ol id="name-cards" class="name-cards"></ol>
         <button id="to-results-btn" class="btn primary wide" hidden>See your score</button>
       </section>
 
       <!-- Results -->
       <section id="screen-results" class="screen-view results" hidden>
-        <div class="scorecard">
+        <div class="screen result-screen">
           <p class="score"><span id="score"></span><span class="out-of">/10</span></p>
           <div id="score-rows" class="score-rows" aria-hidden="true"></div>
         </div>
@@ -74,8 +73,8 @@
         <button id="share-btn" class="btn primary wide">Share result</button>
         <p id="share-msg" class="share-msg" aria-live="polite"></p>
 
-        <h2 class="section-title">Today's films</h2>
-        <p class="section-note">Posters and headshots from TMDB. Tap a film to see it on Letterboxd.</p>
+        <h2 class="list-title">Today's films</h2>
+        <p class="list-note">Posters and headshots from TMDB. Tap a film to see it on Letterboxd.</p>
         <ol id="result-list" class="result-list"></ol>
 
         <p class="next">Next wall in <span id="countdown"></span></p>
@@ -84,6 +83,6 @@
     </main>
   </div>
 
-  <script type="module" src="src/main.js?v=d55383e4cc"></script>
+  <script type="module" src="src/main.js?v=8ff53ba50e"></script>
 </body>
 </html>
