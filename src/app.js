@@ -33,19 +33,24 @@ if (isPreview) {
     : "Preview wall: today's wall isn't ready, so here's a practice one.";
   note.hidden = false;
 }
-// Christmas Day: a wall of Christmas films, decorations, and 🎄 in the label and share text.
-// (Decorations run from Christmas Eve to Boxing Day; ?festive previews them on any day.)
+// Special walls (Christmas Day, New Year): an emoji in the label and share text, and their
+// own intro. Decorations run from Christmas Eve to Boxing Day, and from 9pm on New Year's
+// Eve to 9pm on New Year's Day; ?festive or ?festive=newyear previews them on any day.
+const SPECIAL_WALLS = {
+  christmas: { emoji: "🎄", title: "Sixteen actors. Four Christmas films.", badge: "Christmas Day special" },
+  newyear: { emoji: "🎆", title: "Sixteen actors. Four films for New Year's Eve.", badge: "New Year's Eve special" },
+};
 const festive = await import(`./festive.js${v}`);
 {
-  if (!isPreview && wall.theme === "christmas") {
-    label = `🎄 ${label}`;
+  const special = !isPreview && SPECIAL_WALLS[wall.theme];
+  if (special) {
+    label = `${special.emoji} ${label}`;
     const intro = $("screen-intro");
-    intro.querySelector(".intro-title").textContent = "Sixteen actors. Four Christmas films.";
-    intro.querySelector(".intro-title").before(festive.badge("🎄 Christmas Day special"));
+    intro.querySelector(".intro-title").textContent = special.title;
+    intro.querySelector(".intro-title").before(festive.badge(special.badge, wall.theme));
   }
-  if (festive.isFestive() || festive.previewing()) {
-    festive.decorate({ caps: ["#wall", ".result-screen", ".btn.primary"], hat: ".wordmark .word" });
-  }
+  const theme = festive.festiveTheme();
+  if (theme) festive.decorate({ theme, caps: ["#wall", ".result-screen", ".btn.primary"], hat: ".wordmark .word" });
 }
 $("puzzle-label").textContent = label;
 const TILES = tiles(wall);
