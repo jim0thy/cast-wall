@@ -33,6 +33,18 @@ if (isPreview) {
     : "Preview wall: today's wall isn't ready, so here's a practice one.";
   note.hidden = false;
 }
+// Christmas Day: a wall of Christmas films, decorations, and 🎄 in the label and share text.
+// (?festive previews the decorations on any day.)
+{
+  const festive = await import(`./festive.js${v}`);
+  if (!isPreview && wall.theme === "christmas") {
+    label = `🎄 ${label}`;
+    const intro = $("screen-intro");
+    intro.querySelector(".intro-title").textContent = "Sixteen actors. Four Christmas films.";
+    intro.querySelector(".intro-title").before(festive.badge("🎄 Christmas Day special"));
+  }
+  if (festive.isChristmas(today) || festive.previewing()) festive.decorate();
+}
 $("puzzle-label").textContent = label;
 const TILES = tiles(wall);
 const wallKey = wall.groups.map((g) => g.tmdb).join(",");
