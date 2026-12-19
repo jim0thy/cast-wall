@@ -162,3 +162,14 @@ test("the Christmas Day wall is hand-picked, valid, and kept by later builds", a
   const rebuilt = extendWalls(WALLS.map((w) => (w.n === n ? { ...w, skip: true } : w)), CASTS, WALLS.length, { firstEditable: 1 });
   assert.deepEqual(rebuilt.find((w) => w.n === n).groups, xmas.groups);
 });
+
+test("the New Year wall (1 Jan 2027) is hand-picked and valid", async () => {
+  const { WALLS } = await import("../src/walls.js");
+  const { CASTS } = await import("../src/casts.js");
+  const { checkWall, buildIndex } = await import("../src/generate.js");
+  const { dayNumber } = await import("../src/core.js");
+  const ny = WALLS.find((w) => w.n === dayNumber("2027-01-01"));
+  assert.equal(ny.theme, "newyear");
+  const by = new Map(CASTS.map((c) => [c.tmdb, c]));
+  assert.ok(checkWall(ny.groups.map((g) => by.get(g.tmdb)), buildIndex(CASTS)).ok);
+});
