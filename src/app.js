@@ -35,15 +35,17 @@ if (isPreview) {
 }
 // Christmas Day: a wall of Christmas films, decorations, and 🎄 in the label and share text.
 // (?festive previews the decorations on any day.)
+const festive = await import(`./festive.js${v}`);
 {
-  const festive = await import(`./festive.js${v}`);
   if (!isPreview && wall.theme === "christmas") {
     label = `🎄 ${label}`;
     const intro = $("screen-intro");
     intro.querySelector(".intro-title").textContent = "Sixteen actors. Four Christmas films.";
     intro.querySelector(".intro-title").before(festive.badge("🎄 Christmas Day special"));
   }
-  if (festive.isChristmas(today) || festive.previewing()) festive.decorate();
+  if (festive.isChristmas(today) || festive.previewing()) {
+    festive.decorate({ caps: ["#wall", ".result-screen", ".btn.primary"], hat: ".wordmark .word" });
+  }
 }
 $("puzzle-label").textContent = label;
 const TILES = tiles(wall);
@@ -188,6 +190,8 @@ function check() {
     selected = [];
     justFound = game.found.length - (game.ended ? 2 : 1);
     toast(game.ended ? "Wall complete!" : "That's a cast.", "good");
+    // Sparkles from the row just found (only on Christmas Day).
+    requestAnimationFrame(() => festive.celebrate(document.querySelector("#wall .row-solved:last-of-type"), { big: game.ended }));
   } else {
     const wall_ = $("wall");
     wall_.classList.remove("shake"); void wall_.offsetWidth; wall_.classList.add("shake");
@@ -359,6 +363,7 @@ function answerFilm(gi, text) {
   const { game: g } = nameFilm(wall, game, gi, text, FILMS);
   set(g);
   renderNames();
+  if (g.films[gi]?.correct) festive.celebrate(document.querySelectorAll("#name-cards > li")[gi]);
   const next = document.querySelector("#name-cards input");
   if (next) next.focus({ preventScroll: true });
   else $("to-results-btn").focus({ preventScroll: true });
@@ -437,6 +442,7 @@ function showResults() {
     list.append(li);
   }
   show("results");
+  setTimeout(() => festive.celebrate(document.querySelector("#screen-results .score"), { big: true }), 250);
   startCountdown();
 }
 
