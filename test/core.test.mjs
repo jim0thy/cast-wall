@@ -148,3 +148,17 @@ test("the shipped walls only use films in the cast list", () => {
   const ids = new Set(CASTS.map((c) => c.tmdb));
   for (const w of WALLS) for (const g of w.groups) assert.ok(ids.has(g.tmdb), `wall ${w.n} uses unknown film ${g.tmdb}`);
 });
+
+test("the Christmas Day wall is hand-picked, valid, and kept by later builds", async () => {
+  const { WALLS } = await import("../src/walls.js");
+  const { CASTS } = await import("../src/casts.js");
+  const { extendWalls, checkWall, buildIndex } = await import("../src/generate.js");
+  const { dayNumber } = await import("../src/core.js");
+  const n = dayNumber("2026-12-25");
+  const xmas = WALLS.find((w) => w.n === n);
+  assert.equal(xmas.theme, "christmas");
+  const by = new Map(CASTS.map((c) => [c.tmdb, c]));
+  assert.ok(checkWall(xmas.groups.map((g) => by.get(g.tmdb)), buildIndex(CASTS)).ok);
+  const rebuilt = extendWalls(WALLS.map((w) => (w.n === n ? { ...w, skip: true } : w)), CASTS, WALLS.length, { firstEditable: 1 });
+  assert.deepEqual(rebuilt.find((w) => w.n === n).groups, xmas.groups);
+});

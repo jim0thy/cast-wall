@@ -161,7 +161,7 @@ export function extendWalls(walls, casts, count, { firstEditable = 1, exclude = 
   const out = walls.slice();
   const strip = ({ herrings, ...w }) => w;
   for (let i = 0; i < out.length; i++) {
-    if (out[i].n < firstEditable) continue;
+    if (out[i].n < firstEditable || out[i].theme) continue; // themed walls are picked by hand
     // Rebuild upcoming walls marked skip, or that use a film no longer allowed.
     const usable = out[i].groups.every((g) => pool.some((f) => f.tmdb === g.tmdb));
     if (isSkipped(out[i]) || !usable) out[i] = strip(dealWall(pool, index, out[i].n, usage(out)));

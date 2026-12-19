@@ -4,7 +4,8 @@
 //   node scripts/build-walls.mjs [--ahead N] [--min-popularity X]
 //
 // Walls already in the list are never changed, except upcoming ones marked "skip": true,
-// which are rebuilt. The list is kept AHEAD days past today's puzzle (in UTC, plus one
+// which are rebuilt. Walls with a "theme" (such as the Christmas Day wall) are picked by
+// hand and always kept. The list is kept AHEAD days past today's puzzle (in UTC, plus one
 // for time zones already on tomorrow's).
 
 import { writeFile } from "node:fs/promises";
@@ -27,6 +28,7 @@ export function serialise(walls) {
 // To pull an upcoming wall, add "skip": true to it and the next build replaces it.
 //   groups: the 4 films (TMDB id) with their top 4 billed actors [TMDB person id, name]
 //   order:  how the 16 names are laid out, as positions in the groups read in order
+//   theme:  a hand-picked special wall ("christmas"), which builds never replace
 export const WALLS = [
 ${walls.map((w) => "  " + JSON.stringify(w)).join(",\n")}
 ];
@@ -87,7 +89,7 @@ export function preview(walls, casts, from) {
   for (const w of walls.filter((w) => w.n >= from)) {
     const films = w.groups.map((g) => byId.get(g.tmdb));
     const { herrings = [] } = films.every(Boolean) ? checkWall(films, index) : {};
-    lines.push(`## #${w.n} · ${dateOfPuzzle(w.n)}${w.skip ? " (skipped)" : ""}`, "");
+    lines.push(`## #${w.n} · ${dateOfPuzzle(w.n)}${w.theme ? ` (${w.theme})` : ""}${w.skip ? " (skipped)" : ""}`, "");
     lines.push("| " + tiles(w).map((t) => t.name).slice(0, 4).join(" | ") + " |", "| --- | --- | --- | --- |");
     for (let r = 1; r < 4; r++) lines.push("| " + tiles(w).slice(r * 4, r * 4 + 4).map((t) => t.name).join(" | ") + " |");
     lines.push("");
