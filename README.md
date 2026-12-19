@@ -20,6 +20,8 @@ npm start          # serves on http://localhost:3000
 npm test
 ```
 
+The look comes from Auditorium, the shared design system for the daily games (https://jim0thy.com/ds/). `auditorium.css` is a copy, loaded before `style.css`: don't edit it, override its tokens in `style.css`, and run `npm run sync-style` to fetch the latest copy.
+
 After changing any site file, run `npm run stamp` so browsers don't mix old and new files (`npm test` fails if you forget).
 
 ## How the walls are made

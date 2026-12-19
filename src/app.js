@@ -146,12 +146,14 @@ function renderStatus() {
   if (game.found.length < FREE_ROWS) {
     st.textContent = `Free guesses until ${FREE_ROWS} rows are done`;
   } else {
-    st.replaceChildren(document.createTextNode("Strikes"));
+    const pips = document.createElement("span");
+    pips.className = "pips";
     for (let i = 0; i < MAX_STRIKES; i++) {
       const d = document.createElement("span");
-      d.className = "dot" + (i < game.strikes ? " used" : "");
-      st.append(d);
+      if (i < game.strikes) d.className = "wrong";
+      pips.append(d);
     }
+    st.replaceChildren(document.createTextNode("Strikes"), pips);
     st.setAttribute("aria-label", `${game.strikes} of ${MAX_STRIKES} strikes used`);
   }
 }
@@ -159,7 +161,7 @@ function renderStatus() {
 function toast(text, cls = "") {
   const t = $("toast");
   t.textContent = text;
-  t.className = `toast ${cls}`;
+  t.className = `feedback ${cls}`;
 }
 
 // Selecting a fourth name checks the group straight away (after a beat, so you see it).
@@ -230,7 +232,7 @@ window.addEventListener("resize", () => { if (document.body.dataset.screen === "
 // ---- naming the films ----
 const colourOf = (gi) => {
   const i = game.found.indexOf(gi);
-  return i > -1 ? `var(--g${i})` : "#4a4b55";
+  return i > -1 ? `var(--g${i})` : "var(--rule)";
 };
 
 function posterImg(film, width = "w154") {
@@ -253,6 +255,8 @@ function showNames() {
 function renderNames() {
   const list = $("name-cards");
   list.replaceChildren();
+  // One velvet button per view: only the first film still to name gets it.
+  const current = groupOrder(game).find((gi) => !game.films[gi]);
   for (const gi of groupOrder(game)) {
     const li = document.createElement("li");
     li.className = "name-card";
@@ -265,11 +269,12 @@ function renderNames() {
     if (!answer) {
       const form = document.createElement("form");
       form.autocomplete = "off";
+      form.className = "guess inline";
       const listId = `suggest-${gi}`;
       form.innerHTML = `<div class="field"><input type="text" placeholder="Which film?" aria-label="Film title" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"
           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${listId}" />
           <ul class="suggest" id="${listId}" role="listbox" hidden></ul></div>
-        <button type="submit" class="btn primary">Guess</button><button type="button" class="btn quiet">Pass</button>`;
+        <button type="submit" class="btn ${gi === current ? "primary" : "quiet"}">Guess</button><button type="button" class="btn quiet pass">Pass</button>`;
       const input = form.querySelector("input");
       const pick = autocomplete(input, form.querySelector(".suggest"));
       form.addEventListener("submit", (e) => {
@@ -277,7 +282,7 @@ function renderNames() {
         if (pick()) return; // Enter on a highlighted suggestion fills it in first
         if (input.value.trim()) answerFilm(gi, input.value);
       });
-      form.querySelector(".btn.quiet").addEventListener("click", () => answerFilm(gi, ""));
+      form.querySelector(".pass").addEventListener("click", () => answerFilm(gi, ""));
       li.append(form);
     } else {
       const film = filmById.get(answer.tmdb ?? wall.groups[gi].tmdb);
@@ -399,12 +404,12 @@ function showResults() {
     li.style.setProperty("--c", colourOf(gi));
     const found = game.found.includes(gi);
     li.innerHTML = `
-      <div>
-        <p class="film"><span class="dot" aria-hidden="true"></span><a class="title" target="_blank" rel="noopener"></a><span class="year">${f.year}</span></p>
-        <p class="outcome">${found ? "Found on the wall" : "Not found"} · ${answer?.correct ? "Named" : "Not named"}</p>
-        <ul class="people"></ul>
+      <div class="review">
+        <p class="outcome"><span class="dot" aria-hidden="true"></span>${found ? "Found on the wall" : "Not found"} · ${answer?.correct ? "Named" : "Not named"}</p>
+        <p class="film"><a class="title" target="_blank" rel="noopener"></a> <span class="year">${f.year}</span></p>
+        <ul class="people detail"></ul>
       </div>
-      <a class="poster" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"></a>`;
+      <a class="poster poster-thumb" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"></a>`;
     const a = li.querySelector(".title");
     a.textContent = f.title;
     a.href = filmUrl(f);
