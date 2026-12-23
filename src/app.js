@@ -34,7 +34,7 @@ if (isPreview) {
   note.hidden = false;
 }
 // Special walls (Christmas Day, New Year): an emoji in the label and share text, and their
-// own intro. Decorations run from Christmas Eve to Boxing Day, and from 9pm on New Year's
+// own intro. Decorations run from 23 December to Boxing Day, and from 9pm on New Year's
 // Eve to 9pm on New Year's Day; ?festive or ?festive=newyear previews them on any day.
 const SPECIAL_WALLS = {
   christmas: { emoji: "🎄", title: "Sixteen actors. Four Christmas films.", badge: "Christmas Day special" },
