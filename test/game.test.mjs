@@ -119,7 +119,17 @@ test("share text shows misses, strikes and revealed rows", () => {
   ({ game: g } = nameFilm(wall, g, 2, "film number 102", films));
   ({ game: g } = nameFilm(wall, g, 3, "film number 103", films));
   assert.equal(score(g).total, 5);
-  assert.equal(shareText(g, "#12"), "Cast Wall #12  5/10\n🟨🟨🟨🟨 🎬\n🟧🟧🟧🟧 ❌\n⬛⬛⬛⬛ 🎬\n⬛⬛⬛⬛ 🎬\n❎ ✖✖✖ ⏱ 01:47.3");
+  assert.equal(shareText(g, "#12"), "Cast Wall #12  5/10\n🟧🟧🟧🟧 🎬\n🟨🟨🟨🟨 ❌\n⬛⬛⬛⬛ 🎬\n⬛⬛⬛⬛ 🎬\n❎ ✖✖✖ ⏱ 01:47.3");
+});
+
+test("a film's share colour is the same whatever order the rows are found in", () => {
+  const play = (order) => {
+    let g = start();
+    for (const gi of order) ({ game: g } = checkGroup(wall, g, group(gi)));
+    return shareText(g, "#1").split("\n").slice(1, 5).map((l) => l.slice(0, 2));
+  };
+  assert.deepEqual(play([0, 1, 2]), ["🟨", "🟧", "🟩", "🟪"]);
+  assert.deepEqual(play([3, 1, 0]), ["🟪", "🟧", "🟨", "🟩"]);
 });
 
 test("every shipped wall's films can be named and have answers data", () => {
