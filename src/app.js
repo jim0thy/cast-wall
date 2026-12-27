@@ -121,7 +121,7 @@ function renderWall() {
     for (const n of names) { const cell = document.createElement("span"); cell.append(nameSpan(n)); row.append(cell); }
     return row;
   };
-  game.found.forEach((gi, i) => el.append(rowFor(gi, `c${i}${i >= justFound ? " new" : ""}`)));
+  game.found.forEach((gi, i) => el.append(rowFor(gi, `c${gi}${i >= justFound ? " new" : ""}`)));
   justFound = game.found.length;
   if (game.ended) {
     for (const gi of groupOrder(game).slice(game.found.length)) el.append(rowFor(gi, "revealed"));
@@ -239,10 +239,7 @@ $("to-names-btn").addEventListener("click", showNames);
 window.addEventListener("resize", () => { if (document.body.dataset.screen === "wall") renderWall(); });
 
 // ---- naming the films ----
-const colourOf = (gi) => {
-  const i = game.found.indexOf(gi);
-  return i > -1 ? `var(--g${i})` : "var(--rule)";
-};
+const colourOf = (gi) => (game.found.includes(gi) ? `var(--g${gi})` : "var(--rule)");
 
 function posterImg(film, width = "w154") {
   if (!film?.poster) return null;

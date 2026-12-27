@@ -3,7 +3,7 @@
    in its own colour when you find a cast. Only what's particular to this game lives here. */
 
 :root {
-  /* Row colours, in the order rows are found. They match the share text's 🟨 🟧 🟩 🟪. */
+  /* Row colours, one fixed to each film on the day's wall. They match the share text's 🟨 🟧 🟩 🟪. */
   --g0: var(--near);
   --g1: #f29a5c;
   --g2: var(--good);
@@ -160,4 +160,4 @@
 .result-list .outcome { font-size: var(--t-note); color: var(--dusk); }
 
 /* Written by scripts/stamp.mjs: main.js checks it to spot a stale cached copy of this file. */
-:root { --release: "aec8f7f65c"; }
+:root { --release: "030c87e28a"; }

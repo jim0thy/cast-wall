@@ -241,14 +241,18 @@ export function formatTime(ms) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${tenths % 10}`;
 }
 
-/** Each group's colour, in the order groups are found, and its share-text square. */
+/**
+ * Each film's share-text square, by its place in wall.groups (the same as --g0..3 in
+ * style.css). Never by the order found: every player's row for a film has the same colour,
+ * so shared results can be compared.
+ */
 export const ROW_EMOJI = ["🟨", "🟧", "🟩", "🟪"];
 
 export function shareText(game, label, url = "") {
   const { total } = score(game);
-  const rows = groupOrder(game).map((gi, i) => {
+  const rows = groupOrder(game).map((gi) => {
     const found = game.found.includes(gi);
-    const sq = (found ? ROW_EMOJI[i] : "⬛").repeat(4);
+    const sq = (found ? ROW_EMOJI[gi] : "⬛").repeat(4);
     return `${sq} ${game.films[gi]?.correct ? "🎬" : "❌"}`;
   });
   const marks = "❎".repeat(game.misses) + (game.misses && game.strikes ? " " : "") + "✖".repeat(game.strikes);
