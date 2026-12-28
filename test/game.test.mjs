@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   tiles, newGame, checkGroup, checkTime, timeLeft, nameFilm, score, shareText, groupOrder,
-  titleMatches, matchFilm, WALL_SECONDS,
+  titleMatches, matchFilm, suggestFilms, WALL_SECONDS,
 } from "../src/core.js";
 import { currentVersion, computeVersion } from "../scripts/stamp.mjs";
 import { WALLS } from "../src/walls.js";
@@ -155,7 +155,6 @@ test("the release version is up to date (run `npm run stamp`)", async () => {
 });
 
 test("autocomplete suggests film titles, best matches first", async () => {
-  const { suggestFilms } = await import("../src/core.js");
   const list = [
     { tmdb: 1, title: "The Dark Knight", year: 2008 },
     { tmdb: 2, title: "The Dark Knight Rises", year: 2012 },
@@ -169,4 +168,14 @@ test("autocomplete suggests film titles, best matches first", async () => {
   assert.equal(suggestFilms("philosopher", list)[0].title, "Harry Potter and the Philosopher's Stone");
   assert.deepEqual(suggestFilms("fast and", list).map((s) => s.tmdb), [5]);
   assert.equal(suggestFilms("ar", FILMS).length, 6);
+});
+
+test("suggestions: British and American spellings find the same film, even half typed", () => {
+  const list = [{ tmdb: 1, title: "The Color Purple", year: 1985 }, { tmdb: 2, title: "The Favourite", year: 2018 }, { tmdb: 3, title: "The Equalizer", year: 2014 }];
+  for (const q of ["the colo", "the colou", "the colour", "the colour pur", "the color pur"]) assert.deepEqual(suggestFilms(q, list).map((s) => s.title), ["The Color Purple"], q);
+  assert.equal(suggestFilms("the favorite", list)[0].title, "The Favourite");
+  assert.equal(suggestFilms("the equaliser", list)[0].title, "The Equalizer");
+  const totoro = FILMS.find((f) => f.tmdb === 8392);
+  assert.equal(totoro.title, "My Neighbour Totoro");
+  assert.equal(suggestFilms("my neighbour", FILMS)[0].title, "My Neighbour Totoro");
 });
